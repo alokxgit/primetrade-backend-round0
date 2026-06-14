@@ -5,7 +5,7 @@ import (
 	"github.com/alokxgit/library/internal/http/handlers/books"
 )
 
-func BookRoutes(bookHandler books.BookHandler) chi.Router {
+func BookRoutes(bookHandler *books.BookHandler) chi.Router {
 	r := chi.NewRouter()
 
 	r.Get("/", bookHandler.ListBooks)

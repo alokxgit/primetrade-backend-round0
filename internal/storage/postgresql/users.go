@@ -1,9 +1,17 @@
 package postgresql
 
-import "github.com/jackc/pgx"
+import (
+	"github.com/jackc/pgx"
+)
 
 type UserRepo struct {
 	db *pgx.Conn
+}
+
+func NewUserRepo(db *pgx.Conn) *UserRepo {
+	return &UserRepo{
+		db : db,
+	}
 }
 
 func (db *UserRepo) FindAll() {

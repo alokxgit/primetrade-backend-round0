@@ -5,7 +5,9 @@ import (
 	"net/http"
 
 	"github.com/alokxgit/library/internal/config"
-	"github.com/alokxgit/library/internal/http/handlers/books"
+	authHandler "github.com/alokxgit/library/internal/http/handlers/auth"
+	bookHandler "github.com/alokxgit/library/internal/http/handlers/books"
+	userHandler "github.com/alokxgit/library/internal/http/handlers/users"
 	"github.com/alokxgit/library/internal/http/routes"
 	"github.com/alokxgit/library/internal/storage/postgresql"
 	"github.com/go-chi/chi/v5"
@@ -14,11 +16,10 @@ import (
 
 func main() {
 
-	cfg, err := config.MustLoad()
-	if err != nil {
-		return
-	}
+	cfg := config.MustLoad()
+	
 
+	
 	// setups database
 	conn,err := postgresql.Connect(cfg.DBConfig)
 	if err != nil {
@@ -26,9 +27,15 @@ func main() {
 	}
 	slog.Info("database: postgresql connected successfully")
 
+	// initialises each resources repo
+	userRepo := postgresql.NewUserRepo(conn)
 	bookRepo := postgresql.NewBookRepo(conn)
-	bookHandler := books.NewBookHandler(bookRepo)
-	routes.BookRoutes(*bookHandler)
+
+	// initialises each resources handler
+	authHandler := authHandler.NewAuthHandler(userRepo)
+	userHandler := userHandler.NewUserHandler(userRepo)
+	bookHandler := bookHandler.NewBookHandler(bookRepo)
+
 	
 
 	r := chi.NewRouter()
@@ -38,19 +45,11 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	r.Mount("/books", BookRoutes())
+	r.Mount("/auth",routes.AuthRoutes(authHandler))
+	r.Mount("/user", routes.UserRoutes(userHandler))
+	r.Mount("/books", routes.BookRoutes(bookHandler))
 
 	http.ListenAndServe(cfg.HttpServerConfig.Port, r)
 }
 
 
-func BookRoutes() chi.Router {
-	r := chi.NewRouter()
-	bookHandler := books.BookHandler{}
-	r.Get("/", bookHandler.ListBooks)
-	r.Post("/",bookHandler.CreateBook)
-	r.Get("/{id}",bookHandler.GetBook)
-	r.Put("/{id}",bookHandler.UpdateBook)
-	r.Delete("/id",bookHandler.DeleteBook)
-	return r
-}

@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"flag"
 	"log/slog"
 	"os"
@@ -25,7 +24,7 @@ type Config struct {
 	DBConfig `yaml:"db" env:"DBCONFIG"`
 }
 
-func MustLoad() (*Config,error){
+func MustLoad() *Config {
 	var configPath string
 
 	configPath = os.Getenv("CONFIG_PATH")
@@ -38,7 +37,7 @@ func MustLoad() (*Config,error){
 
 		if configPath == "" {
 			slog.Error("config must load: configPath not set")
-			return nil, errors.New("configPath not set")
+			os.Exit(1)
 		}
 	}
 
@@ -46,7 +45,7 @@ func MustLoad() (*Config,error){
 	if err != nil {
 		if os.IsNotExist(err) {
 			slog.Error("config must load: configPath does not exist","error",err)
-			return nil,err 
+			os.Exit(1)
 		}
 	}
 
@@ -55,8 +54,8 @@ func MustLoad() (*Config,error){
 	err = cleanenv.ReadConfig(configPath, &config)
 	if err != nil {
 		slog.Error("config must load: failed to read config", "error",err)
-		return nil,err
+		os.Exit(1)
 	}
-	return &config,nil
+	return &config
 	
 }
